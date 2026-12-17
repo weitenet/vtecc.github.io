@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="theme-color" content="#111111">
+
+  <title>折腾图床这一遭，最后落脚腾讯云 COS · 维特笔记</title>
+  <meta name="description" content="从 serv00 踩红线到 Cloudflare R2 国内龟速，最后发现腾讯云 COS 躺着永久免费资源包。记录建桶、PicGo 一键传图、防盗链和防盗刷的完整踩坑过程。">
+  <meta name="author" content="维特笔记">
+  
+  <link rel="canonical" href="https://www.weite.net/natter/35/">
+  
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="alternate" type="application/atom+xml" title="维特笔记" href="/atom.xml">
+
+  <meta property="og:type" content="article">
+  
+  
+  <meta property="article:published_time" content="2026-12-13T17:32:16.000Z">
+  <meta property="article:modified_time" content="2026-12-17T10:34:29.908Z">
+  <meta property="article:author" content="维特笔记">
+  
+  <meta property="article:section" content="natter">
+  
+  
+  <meta property="article:tag" content="hexo">
+  
+  <meta property="article:tag" content="图床">
+  
+  <meta property="article:tag" content="腾讯云">
+  
+  
+  <meta property="og:title" content="折腾图床这一遭，最后落脚腾讯云 COS · 维特笔记">
+  <meta property="og:description" content="从 serv00 踩红线到 Cloudflare R2 国内龟速，最后发现腾讯云 COS 躺着永久免费资源包。记录建桶、PicGo 一键传图、防盗链和防盗刷的完整踩坑过程。">
+  
+  <meta property="og:url" content="https://www.weite.net/natter/35/">
+  
+  <meta property="og:site_name" content="维特笔记">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="折腾图床这一遭，最后落脚腾讯云 COS · 维特笔记">
+  <meta name="twitter:description" content="从 serv00 踩红线到 Cloudflare R2 国内龟速，最后发现腾讯云 COS 躺着永久免费资源包。记录建桶、PicGo 一键传图、防盗链和防盗刷的完整踩坑过程。">
+  
+  <meta property="og:image" content="https://www.weite.net/og/35.png">
+  
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  
+  <meta name="twitter:image" content="https://www.weite.net/og/35.png">
+  <meta name="twitter:image:alt" content="折腾图床这一遭，最后落脚腾讯云 COS · 维特笔记">
+  
+
+  
+  
+  
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"折腾图床这一遭，最后落脚腾讯云 COS","mainEntityOfPage":{"@type":"WebPage","@id":"https://www.weite.net/natter/35/"},"datePublished":"2026-12-13T17:32:16.000Z","dateModified":"2026-12-17T10:34:29.908Z","author":{"@type":"Person","name":"维特笔记"},"publisher":{"@type":"Organization","name":"维特笔记","logo":{"@type":"ImageObject","url":"https://www.weite.net/img/logo.png","width":256,"height":256}},"inLanguage":"zh-CN","description":"从 serv00 踩红线到 Cloudflare R2 国内龟速，最后发现腾讯云 COS 躺着永久免费资源包。记录建桶、PicGo 一键传图、防盗链和防盗刷的完整踩坑过程。","image":["https://www.weite.net/natter/35/cover.webp","https://www.weite.net/og/35.png"],"articleSection":"natter","keywords":"hexo, 图床, 腾讯云"}</script>
+  
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://www.weite.net/"},{"@type":"ListItem","position":2,"name":"natter","item":"https://www.weite.net/categories/natter/"},{"@type":"ListItem","position":3,"name":"折腾图床这一遭，最后落脚腾讯云 COS"}]}</script>
+  
+
+  <link rel="stylesheet" href="/css/style.css?v=f4cdc632">
+
+  
+  
+  
+  <link rel="preconnect" href="https://img.weite.net" crossorigin>
+  
+  <link rel="preconnect" href="https://waline.weite.net" crossorigin>
+  
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body class="is-inner">
+
+
+<header class="site-header" id="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="/" aria-label="维特笔记">
+      <span class="brand-mark">维</span>
+      <span class="brand-text">
+        <strong>维特笔记</strong>
+        <em>记录 · 思考 · 折腾</em>
+      </span>
+    </a>
+
+    <nav class="desktop-nav" aria-label="主导航">
+      
+        <a class="nav-link" href="/">首页</a>
+      
+        <a class="nav-link" href="/archives/">文章</a>
+      
+        <a class="nav-link" href="/portfolio/">作品</a>
+      
+        <a class="nav-link" href="/services/">服务</a>
+      
+        <a class="nav-link" href="/friends/">友链</a>
+      
+        <a class="nav-link" href="/about/">关于</a>
+      
+        <a class="nav-link" href="/contact/">联系</a>
+      
+    </nav>
+
+    <div class="header-actions">
+      
+      <button class="icon-btn js-search-open" type="button" aria-label="搜索">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
+      </button>
+      
+      <button class="menu-toggle" type="button" aria-label="打开菜单" aria-expanded="false" id="menu-toggle">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobile-nav" aria-hidden="true">
+  <div class="mobile-nav-inner">
+    <nav>
+      
+        <a class="" href="/"><span>首页</span><i>→</i></a>
+      
+        <a class="" href="/archives/"><span>文章</span><i>→</i></a>
+      
+        <a class="" href="/portfolio/"><span>作品</span><i>→</i></a>
+      
+        <a class="" href="/services/"><span>服务</span><i>→</i></a>
+      
+        <a class="" href="/friends/"><span>友链</span><i>→</i></a>
+      
+        <a class="" href="/about/"><span>关于</span><i>→</i></a>
+      
+        <a class="" href="/contact/"><span>联系</span><i>→</i></a>
+      
+    </nav>
+    <div class="mobile-nav-foot">
+      
+        <a href="https://github.com/weitenet" target="_blank" rel="noopener">GitHub</a>
+      
+        <a href="mailto:weite.net@outlook.com" target="_blank" rel="noopener">邮箱</a>
+      
+        <a href="/atom.xml" target="_blank" rel="noopener">RSS</a>
+      
+    </div>
+  </div>
+</div>
+
+<div class="search-layer" id="search-layer" aria-hidden="true">
+  <div class="search-layer-inner">
+    <button class="search-close js-search-close" type="button" aria-label="关闭搜索">×</button>
+    <p class="search-hint">输入关键词，搜索站内文章</p>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
+      <input type="search" id="search-layer-input" placeholder="例如：Hexo、生活、AI" autocomplete="off">
+    </div>
+    <div class="search-results" id="search-layer-results"></div>
+  </div>
+</div>
+
+
+
+
+<section class="article-hero">
+  <div class="shell">
+    <nav class="crumbs" aria-label="面包屑">
+      <a href="/">首页</a>
+      <span>/</span>
+      
+      <a href="/categories/natter/">natter</a>
+      <span>/</span>
+      
+      <em>正文</em>
+    </nav>
+    <h1 class="article-title">折腾图床这一遭，最后落脚腾讯云 COS</h1>
+    <div class="article-meta">
+      <time datetime="2026-12-13T17:32:16.000Z">2026年12月14日</time>
+      <span class="dot">·</span>
+      <span>6 分钟阅读</span>
+      <span class="dot">·</span>
+      <span>1634 字</span>
+      
+      <span class="dot">·</span>
+      <span>更新于 2026-12-17</span>
+      
+    </div>
+  </div>
+</section>
+
+<article class="section article-section">
+  <div class="shell article-layout">
+    <div class="article-main">
+      
+      <figure class="article-cover">
+        <img src="/natter/35/cover.webp" alt="折腾图床这一遭，最后落脚腾讯云 COS" loading="eager" fetchpriority="high" decoding="async">
+      </figure>
+      
+
+      <div class="article-content" id="article-content">
+        <blockquote>
+<p>这一篇文章是使用AI全程编写，唯独这一段话是我打的字，主要是懒了。</p>
+</blockquote>
+<p>写博客的人绕不开一个词：图床。静态博客的图片总得有个地方放，我这几天把这事儿从头到尾折腾了一遍，过程还挺曲折，记下来免得以后自己忘了。</p>
+<h2 id="一开始打的都是歪主意"><a href="#一开始打的都是歪主意" class="headerlink" title="一开始打的都是歪主意"></a>一开始打的都是歪主意</h2><p>最开始打的是 serv00 的主意——那是个免费能 SSH 的小机器。但研究完条款发现，这玩意儿明确禁止文件托管、网盘类的东西，连 Alist 都被白纸黑字点名了。我想装的 zdir 就是同类，属于撞红线，直接放弃。</p>
+<p>然后盯上了 Cloudflare R2，免费、长久、10GB 出口流量免费用。看起来很美，结果一查，Cloudflare 在中国大陆压根没有面向普通用户的边缘节点，国内访问一律绕道香港日本美西。绑自定义域名也没用，这是结构性的慢，不是配置问题。</p>
+<p>到这里我算想明白一个道理：<strong>免费、长久、国内快，这三个只能选两个</strong>。免费图床随时跑路，长久的又慢，想要又快又稳就得掏钱。</p>
+<h2 id="转机：账号里躺着四个免费包"><a href="#转机：账号里躺着四个免费包" class="headerlink" title="转机：账号里躺着四个免费包"></a>转机：账号里躺着四个免费包</h2><p>抱着试试的心态点开腾讯云 COS，发现账号里早就有四个资源包：</p>
+<ul>
+<li>标准存储容量 50GB</li>
+<li>标准存储请求 200 万次</li>
+<li>外网下行流量 10GB</li>
+<li>CDN 回源流量 10GB</li>
+</ul>
+<p>一开始以为是”永久总共这么多，用完就没”。后来在用量说明里看到关键一行：<strong>每 30 天重置资源包用量 + 永久有效</strong>。合着是每月自动补满、永不失效——这才是真·长期免费。按一张图 300KB 算，10GB 大概等于 3.5 万次浏览，个人小站根本用不完。</p>
+<h2 id="建桶踩了两个坑"><a href="#建桶踩了两个坑" class="headerlink" title="建桶踩了两个坑"></a>建桶踩了两个坑</h2><p>创建存储桶的时候有两个地方差点让我白花钱。</p>
+<p>第一个是<strong>数据冗余策略</strong>。默认给的是「多 AZ 存储」，界面上明明白白写着”暂无多 AZ 资源包”——意思是我那个免费容量包抵扣不了它，而且开了还关不掉。赶紧换成「单 AZ 存储」才对。</p>
+<p>第二个是<strong>访问权限</strong>。必须选「公有读私有写」。千万别手贱点成「公有读写」，那等于谁都能往你桶里塞文件，真有人塞了违规内容，封的是你的号。</p>
+<p>地域我选了广州，国内访问快。名称随便起，比如 <code>weite-img</code>，系统会自动拼上一串 AppId，最终桶名长这样：<code>weite-img-1254****00</code>（后面那串数字就是 AppId，打码了）。</p>
+<p>建好之后传图、复制链接、贴进 Hexo 的 <code>![](链接)</code>，图床就能用了。</p>
+<h2 id="PicGo：截图粘贴就上传"><a href="#PicGo：截图粘贴就上传" class="headerlink" title="PicGo：截图粘贴就上传"></a>PicGo：截图粘贴就上传</h2><p>手动传图太麻烦，得上 PicGo。这里有个坑：腾讯云 COS 是 PicGo 的<strong>内置图床，不用装任何插件</strong>，我在插件市场里白找了半天。</p>
+<p>配置前先去访问管理建个专用子用户，勾选”编程访问”，权限只给 <code>QcloudCOSFullAccess</code>，这样就算密钥泄露也只影响 COS。创建时会给你 <code>SecretId</code> 和 <code>SecretKey</code>——注意 SecretKey 只完整显示这一次，立刻存进密码管理器，别截图发人。</p>
+<p>字段照着填就行：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>填什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>COS 版本</td>
+<td>V5</td>
+</tr>
+<tr>
+<td>SecretId &#x2F; SecretKey</td>
+<td>上一步拿到的（此处略）</td>
+</tr>
+<tr>
+<td>Bucket</td>
+<td><code>weite-img</code></td>
+</tr>
+<tr>
+<td>AppId</td>
+<td><code>1254****00</code></td>
+</tr>
+<tr>
+<td>存储区域</td>
+<td><code>ap-guangzhou</code></td>
+</tr>
+<tr>
+<td>存储路径</td>
+<td><code>img/</code></td>
+</tr>
+</tbody></table>
+<p>Endpoint、自定义域名、网址后缀这几个都留空，个人图床用不到。传上去的链接大概长这样：<code>https://weite-img-1254****00.cos.ap-guangzhou.myqcloud.com/img/xxx.png</code>。</p>
+<h2 id="防盗链：防的是白嫖流量"><a href="#防盗链：防的是白嫖流量" class="headerlink" title="防盗链：防的是白嫖流量"></a>防盗链：防的是白嫖流量</h2><p>图能传了，接下来得防别人直接把我的图片嵌到他网站上——流量算我的，这叫盗链。</p>
+<p>COS 的防盗链本质是查 HTTP 请求的 <code>Referer</code> 头，看来源是不是自己的域名。控制台路径：桶 → 安全管理 → 防盗链设置，开启、选白名单，然后填：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">你的域名（主域名）<br>www.你的域名<br>*.你的域名<br>localhost<br>127.0.0.1<br></code></pre></td></tr></table></figure>
+
+<p>最后两条是为了本地 <code>hexo s</code> 预览时图也能显示。<code>*.你的域名</code> 不包含主域名本身，所以前两条都得写。</p>
+<p><strong>这里有个大坑：空 Referer 怎么选。</strong> 很多 Hexo 主题为了显示第三方图床的图片，会在 <code>&lt;head&gt;</code> 里加一句 <code>&lt;meta name=&quot;referrer&quot; content=&quot;no-referrer&quot;&gt;</code>，导致全站请求都不带来源。这时候你要是选了”拒绝空 Referer”，自家博客的图会全部 403 裂开。</p>
+<p>我先查了一遍自己的主题（smarto）和生成的页面，确认没有任何 referrer 相关设置，浏览器会走默认的 <code>strict-origin-when-cross-origin</code>，跨域请求时带上 <code>https://www.你的域名/</code>。所以果断选了「拒绝」——防护更强。</p>
+<p>验证的时候又踩一个坑：我用 <code>curl -I</code> 测，盗链来源居然返回 200，以为没生效。后来才发现 <code>-I</code> 发的是 HEAD 请求，而 COS 防盗链<strong>根本不校验 HEAD</strong>。换成 GET 请求再测就对了：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">博客来源    -&gt; 200  （放行）<br>盗链来源    -&gt; 403  （拦住）<br>无 Referer  -&gt; 403  （拒绝）<br></code></pre></td></tr></table></figure>
+
+<p>行为全对，虚惊一场。</p>
+<h2 id="防盗刷：靠告警兜底"><a href="#防盗刷：靠告警兜底" class="headerlink" title="防盗刷：靠告警兜底"></a>防盗刷：靠告警兜底</h2><p>防盗链只能挡住”网页直接嵌图”这种君子行为，挡不住脚本伪造 Referer 硬刷。不过说实话，个人博客被盯上的概率很低，真要防扣费靠的是两道兜底：</p>
+<ol>
+<li><strong>流量告警</strong>：建桶时自带的，1 分钟内外网下行超过 5GB 就通知你，被盗刷当天就能发现。</li>
+<li><strong>费用预算</strong>：在费用中心建一个月预算，金额填 1 元，阈值设 50% &#x2F; 90% &#x2F; 100%，通知方式勾邮件加短信。正常写博客这 1 元永远触发不到，它纯粹是个异常信号。</li>
+</ol>
+<p>顺带说一句，2026 年这控制台把预算管理藏起来了，不在顶层菜单，得点开「成本管理」的下拉才看得到。</p>
+<p>上传流量永远免费，只有别人访问图片产生的下行流量才计费，超出免费包大概是 0.5 元&#x2F;GB。以我这个博客的量，基本不用担心。</p>
+<blockquote><p>折腾一圈的结论：免费的东西要么短命，要么绑一堆条件。真正能长期用的，还得是大厂的免费层。别再满世界找什么免费图床了，认准一个配置好，省心。</p>
+<footer><strong>作者： 我自己</strong></footer></blockquote>
+
+      </div>
+
+      
+      <div class="article-tags">
+        <span class="label">标签</span>
+        
+        <a href="/tags/hexo/"># hexo</a>
+        
+        <a href="/tags/%E5%9B%BE%E5%BA%8A/"># 图床</a>
+        
+        <a href="/tags/%E8%85%BE%E8%AE%AF%E4%BA%91/"># 腾讯云</a>
+        
+      </div>
+      
+
+      
+      <div class="copyright-box">
+        <p><strong>版权声明</strong>：本文采用
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh" target="_blank" rel="noopener">BY-NC-SA 4.0</a>
+          许可协议，转载请注明来自 <a href="/">维特笔记</a>。
+        </p>
+      </div>
+      
+
+      
+      <div class="share-row">
+        <span class="label">分享</span>
+        <a href="https://service.weibo.com/share/share.php?url=https%3A%2F%2Fwww.weite.net%2Fnatter%2F35%2F&title=%E6%8A%98%E8%85%BE%E5%9B%BE%E5%BA%8A%E8%BF%99%E4%B8%80%E9%81%AD%EF%BC%8C%E6%9C%80%E5%90%8E%E8%90%BD%E8%84%9A%E8%85%BE%E8%AE%AF%E4%BA%91%20COS" target="_blank" rel="noopener">微博</a>
+        <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fwww.weite.net%2Fnatter%2F35%2F&text=%E6%8A%98%E8%85%BE%E5%9B%BE%E5%BA%8A%E8%BF%99%E4%B8%80%E9%81%AD%EF%BC%8C%E6%9C%80%E5%90%8E%E8%90%BD%E8%84%9A%E8%85%BE%E8%AE%AF%E4%BA%91%20COS" target="_blank" rel="noopener">X</a>
+        <button type="button" class="js-copy-link" data-url="https://www.weite.net/natter/35/">复制链接</button>
+      </div>
+      
+
+      
+      <div class="author-box">
+        <img src="/img/avatar.svg" alt="维特笔记" loading="lazy" decoding="async">
+        <div>
+          <h3>维特笔记</h3>
+          <p>一个做事三分钟热度、却把博客坚持了一年的人。</p>
+          <div class="author-links">
+            <a href="/about/">关于我</a>
+            <a href="/archives/">全部文章</a>
+          </div>
+        </div>
+      </div>
+      
+
+      <nav class="post-nav">
+        
+        <a class="post-nav-item prev" href="/natter/36/">
+          <span>← 上一篇</span>
+          <strong>关于2026的告别，我先写为敬</strong>
+        </a>
+        
+
+        
+        <a class="post-nav-item next" href="/natter/34/">
+          <span>下一篇 →</span>
+          <strong>如何书写一篇我认为的长文章</strong>
+        </a>
+        
+      </nav>
+
+      
+      
+<section class="comments-area" id="comments">
+  <div class="section-line-head">
+    <h2>评论</h2>
+    <p>说点什么，让我知道你来过</p>
+  </div>
+  <div id="waline-container" class="waline-container"></div>
+</section>
+<script>
+(function () {
+  var box = document.getElementById('waline-container');
+  if (!box) return;
+  var loaded = false;
+  function loadWaline() {
+    if (loaded) return;
+    loaded = true;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/waline/waline.css?v=0033abb4';
+    document.head.appendChild(link);
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.textContent = [
+      "import * as Waline from '/waline/waline.js?v=88d7da73';",
+      "Waline.init({",
+      "  el: '#waline-container',",
+      "  serverURL: 'https://waline.weite.net',",
+      "  path: \"/natter/35/\",",
+      "  lang: 'zh-CN',",
+      "  placeholder: '说点什么吧，欢迎交流…',",
+      "  requiredMeta: [\"nick\",\"mail\"], ",
+      "  login: 'enable',",
+      "  pageSize: 10,",
+      "  pageview: false,",
+      "  comment: true,",
+      "  dark: false,",
+      "  search: false",
+      "});"
+    ].join('\n');
+    document.body.appendChild(s);
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { io.unobserve(e.target); loadWaline(); }
+      });
+    }, { rootMargin: '200px' });
+    io.observe(box);
+  } else {
+    loadWaline();
+  }
+})();
+</script>
+
+
+      
+    </div>
+
+    <aside class="article-side">
+      
+      <div class="side-block toc-block">
+        <h4 class="side-title">目录</h4>
+        <div class="toc" id="toc"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%BC%80%E5%A7%8B%E6%89%93%E7%9A%84%E9%83%BD%E6%98%AF%E6%AD%AA%E4%B8%BB%E6%84%8F"><span class="toc-text">一开始打的都是歪主意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BD%AC%E6%9C%BA%EF%BC%9A%E8%B4%A6%E5%8F%B7%E9%87%8C%E8%BA%BA%E7%9D%80%E5%9B%9B%E4%B8%AA%E5%85%8D%E8%B4%B9%E5%8C%85"><span class="toc-text">转机：账号里躺着四个免费包</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BB%BA%E6%A1%B6%E8%B8%A9%E4%BA%86%E4%B8%A4%E4%B8%AA%E5%9D%91"><span class="toc-text">建桶踩了两个坑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#PicGo%EF%BC%9A%E6%88%AA%E5%9B%BE%E7%B2%98%E8%B4%B4%E5%B0%B1%E4%B8%8A%E4%BC%A0"><span class="toc-text">PicGo：截图粘贴就上传</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B2%E7%9B%97%E9%93%BE%EF%BC%9A%E9%98%B2%E7%9A%84%E6%98%AF%E7%99%BD%E5%AB%96%E6%B5%81%E9%87%8F"><span class="toc-text">防盗链：防的是白嫖流量</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B2%E7%9B%97%E5%88%B7%EF%BC%9A%E9%9D%A0%E5%91%8A%E8%AD%A6%E5%85%9C%E5%BA%95"><span class="toc-text">防盗刷：靠告警兜底</span></a></li></ol></div>
+      </div>
+      
+
+      <div class="side-block side-author">
+        <img src="/img/avatar.svg" alt="维特笔记" loading="lazy" decoding="async">
+        <h4>维特笔记</h4>
+        <p>一个做事三分钟热度、却把博客坚持了一年的人。</p>
+        <div class="side-social">
+          
+          <a href="https://github.com/weitenet" target="_blank" rel="noopener" aria-label="GitHub">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.17c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/></svg>
+          </a>
+          
+          <a href="mailto:weite.net@outlook.com" target="_blank" rel="noopener" aria-label="邮箱">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm10 7.6L3.6 5.4 3 6l9 7 9-7-.6-.6L12 11.6z"/></svg>
+          </a>
+          
+          <a href="/atom.xml" target="_blank" rel="noopener" aria-label="RSS">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM1 8.6v3.1A11.3 11.3 0 0 1 12.3 23h3.1C15.4 14.6 9.4 8.6 1 8.6zM1 1v3.1C11.3 4.1 19.9 12.7 19.9 23H23C23 10.6 13.4 1 1 1z"/></svg>
+          </a>
+          
+        </div>
+      </div>
+
+      
+      <div class="side-block">
+        <h4 class="side-title">最近文章</h4>
+        <ul class="side-posts">
+          
+          <li>
+            <a href="/natter/36/">关于2026的告别，我先写为敬</a>
+            <time>2026-12-14</time>
+          </li>
+          
+          <li>
+            <a href="/natter/34/">如何书写一篇我认为的长文章</a>
+            <time>2026-11-24</time>
+          </li>
+          
+          <li>
+            <a href="/natter/33/">利用AI给每一篇文章都生成了风格统一的封面图</a>
+            <time>2026-11-20</time>
+          </li>
+          
+          <li>
+            <a href="/natter/32/">我想我该好好的写一篇文章了</a>
+            <time>2026-11-18</time>
+          </li>
+          
+        </ul>
+      </div>
+      
+
+      
+      <div class="side-block">
+        <h4 class="side-title">分类</h4>
+        <ul class="side-cats">
+          
+          <li><a href="/categories/natter/"><span>natter</span><em></em></a></li>
+          
+          <li><a href="/categories/vitepress/"><span>vitepress</span><em></em></a></li>
+          
+        </ul>
+      </div>
+      
+
+      
+      <div class="side-block">
+        <h4 class="side-title">标签</h4>
+        <div class="side-tags">
+          
+          <a href="/tags/%E5%8D%9A%E5%AE%A2/">博客</a>
+          
+          <a href="/tags/hexo/">hexo</a>
+          
+          <a href="/tags/%E9%82%AF%E9%83%B8%E5%8D%9A%E7%89%A9%E9%A6%86/">邯郸博物馆</a>
+          
+          <a href="/tags/vitepress/">vitepress</a>
+          
+          <a href="/tags/EdgeOne/">EdgeOne</a>
+          
+          <a href="/tags/%E7%83%9F%E8%8A%B1/">烟花</a>
+          
+          <a href="/tags/%E8%87%AA%E9%A9%BE/">自驾</a>
+          
+          <a href="/tags/%E5%9F%9F%E5%90%8D/">域名</a>
+          
+          <a href="/tags/vercel/">vercel</a>
+          
+          <a href="/tags/%E5%9B%BE%E5%BA%8A/">图床</a>
+          
+          <a href="/tags/%E6%91%84%E5%BD%B1/">摄影</a>
+          
+          <a href="/tags/%E5%B0%8F%E7%A0%B4%E7%AB%99/">小破站</a>
+          
+          <a href="/tags/%E8%B1%86%E5%8C%85/">豆包</a>
+          
+          <a href="/tags/hexo%E4%B8%BB%E9%A2%98/">hexo主题</a>
+          
+          <a href="/tags/%E7%94%B5%E8%84%91/">电脑</a>
+          
+          <a href="/tags/WorkBuddy/">WorkBuddy</a>
+          
+          <a href="/tags/AI/">AI</a>
+          
+          <a href="/tags/%E5%8D%8E%E4%B8%BA%E7%AC%94%E8%AE%B0%E6%9C%AC/">华为笔记本</a>
+          
+          <a href="/tags/AI%E5%B7%A5%E5%85%B7/">AI工具</a>
+          
+          <a href="/tags/%E9%9F%B3%E4%B9%90/">音乐</a>
+          
+          <a href="/tags/%E5%92%B8%E9%B1%BC/">咸鱼</a>
+          
+          <a href="/tags/AI%E7%94%9F%E5%9B%BE/">AI生图</a>
+          
+          <a href="/tags/GitHub/">GitHub</a>
+          
+          <a href="/tags/%E8%85%BE%E8%AE%AF%E4%BA%91/">腾讯云</a>
+          
+          <a href="/tags/%E6%8A%96%E9%9F%B3/">抖音</a>
+          
+          <a href="/tags/%E8%AF%84%E8%AE%BA%E5%8C%BA/">评论区</a>
+          
+          <a href="/tags/%E5%9B%BE%E7%89%87%E5%8E%8B%E7%BC%A9/">图片压缩</a>
+          
+        </div>
+      </div>
+      
+    </aside>
+  </div>
+</article>
+
+
+<footer class="site-footer">
+  <div class="shell">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="footer-logo" href="/">
+          <span class="brand-mark">维</span>
+          <span>维特笔记</span>
+        </a>
+        <p class="footer-desc">一个普通 80 后的数字自留地，记录技术、生活与一些没头没尾的念头。</p>
+        <div class="footer-social">
+          
+          <a href="https://github.com/weitenet" target="_blank" rel="noopener" aria-label="GitHub">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.17c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/></svg>
+          </a>
+          
+          <a href="mailto:weite.net@outlook.com" target="_blank" rel="noopener" aria-label="邮箱">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm10 7.6L3.6 5.4 3 6l9 7 9-7-.6-.6L12 11.6z"/></svg>
+          </a>
+          
+          <a href="/atom.xml" target="_blank" rel="noopener" aria-label="RSS">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM1 8.6v3.1A11.3 11.3 0 0 1 12.3 23h3.1C15.4 14.6 9.4 8.6 1 8.6zM1 1v3.1C11.3 4.1 19.9 12.7 19.9 23H23C23 10.6 13.4 1 1 1z"/></svg>
+          </a>
+          
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>导航</h4>
+        <ul>
+          
+          <li><a href="/">首页</a></li>
+          
+          <li><a href="/archives/">文章</a></li>
+          
+          <li><a href="/portfolio/">作品</a></li>
+          
+          <li><a href="/services/">服务</a></li>
+          
+          <li><a href="/friends/">友链</a></li>
+          
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>浏览</h4>
+        <ul>
+          <li><a href="/archives/">文章归档</a></li>
+          <li><a href="/categories/">全部分类</a></li>
+          <li><a href="/tags/">全部标签</a></li>
+          <li><a href="/search/">搜索文章</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>保持联系</h4>
+        <ul>
+          <li><a href="/contact/">写封邮件</a></li>
+          
+          <li><a href="/atom.xml" target="_blank" rel="noopener">RSS</a></li>
+          
+          <li><a href="/sitemap.xml" target="_blank" rel="noopener">站点地图</a></li>
+          
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>© 2025–2026 维特笔记. 保留所有权利。</p>
+      <p class="footer-meta">
+        
+        <span>由 <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> 驱动</span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span>主题 Smarto</span>
+        
+        <span class="dot" aria-hidden="true">·</span>
+        <a href="https://cloud.umami.is/analytics/us/share/XcqjHL9GTSU4ZtBl" target="_blank" rel="noopener">访问统计</a>
+        
+      </p>
+    </div>
+  </div>
+</footer>
+
+<button class="back-top" id="back-top" type="button" aria-label="回到顶部">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
+</button>
+
+<div class="read-progress" id="read-progress"></div>
+
+<script>window.__ROOT__ = '/';</script>
+
+
+<script defer src="https://cloud.umami.is/script.js" data-website-id="cb9e51cb-83df-4277-b9ec-7bb1b8359e6b"></script>
+
+<script src="/js/main.js?v=2af54649" defer></script>
+
+<script type="speculationrules">
+{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
+</script>
+
+</body>
+</html>
+
