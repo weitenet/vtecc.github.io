@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="theme-color" content="#111111">
+
+  <title>AI编写文章-从 PicGo 到 PicList，再到 VS Code 插件：截图上传这条路总算捋顺了 · 维特笔记</title>
+  <meta name="description" content="记录这轮把写博客传图理顺的过程：PicList 与 PicGo 的关系、VS Code 插件的粘贴上传配置、腾讯云 COS 做主力图床，以及 Backblaze B2 私有桶签名链接和 Cloudflare 中转踩过的坑。">
+  <meta name="author" content="维特笔记">
+  
+  <link rel="canonical" href="https://www.weite.net/natter/38/">
+  
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="alternate" type="application/atom+xml" title="维特笔记" href="/atom.xml">
+
+  <meta property="og:type" content="article">
+  
+  
+  <meta property="article:published_time" content="2026-12-24T12:21:00.000Z">
+  <meta property="article:modified_time" content="2026-12-24T12:41:27.732Z">
+  <meta property="article:author" content="维特笔记">
+  
+  <meta property="article:section" content="natter">
+  
+  
+  <meta property="article:tag" content="hexo">
+  
+  <meta property="article:tag" content="图床">
+  
+  <meta property="article:tag" content="piclist">
+  
+  <meta property="article:tag" content="picgo">
+  
+  <meta property="article:tag" content="vscode">
+  
+  
+  <meta property="og:title" content="AI编写文章-从 PicGo 到 PicList，再到 VS Code 插件：截图上传这条路总算捋顺了 · 维特笔记">
+  <meta property="og:description" content="记录这轮把写博客传图理顺的过程：PicList 与 PicGo 的关系、VS Code 插件的粘贴上传配置、腾讯云 COS 做主力图床，以及 Backblaze B2 私有桶签名链接和 Cloudflare 中转踩过的坑。">
+  
+  <meta property="og:url" content="https://www.weite.net/natter/38/">
+  
+  <meta property="og:site_name" content="维特笔记">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AI编写文章-从 PicGo 到 PicList，再到 VS Code 插件：截图上传这条路总算捋顺了 · 维特笔记">
+  <meta name="twitter:description" content="记录这轮把写博客传图理顺的过程：PicList 与 PicGo 的关系、VS Code 插件的粘贴上传配置、腾讯云 COS 做主力图床，以及 Backblaze B2 私有桶签名链接和 Cloudflare 中转踩过的坑。">
+  
+  <meta property="og:image" content="https://www.weite.net/og/38.png">
+  
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  
+  <meta name="twitter:image" content="https://www.weite.net/og/38.png">
+  <meta name="twitter:image:alt" content="AI编写文章-从 PicGo 到 PicList，再到 VS Code 插件：截图上传这条路总算捋顺了 · 维特笔记">
+  
+
+  
+  
+  
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"AI编写文章-从 PicGo 到 PicList，再到 VS Code 插件：截图上传这条路总算捋顺了","mainEntityOfPage":{"@type":"WebPage","@id":"https://www.weite.net/natter/38/"},"datePublished":"2026-12-24T12:21:00.000Z","dateModified":"2026-12-24T12:41:27.732Z","author":{"@type":"Person","name":"维特笔记"},"publisher":{"@type":"Organization","name":"维特笔记","logo":{"@type":"ImageObject","url":"https://www.weite.net/img/logo.png","width":256,"height":256}},"inLanguage":"zh-CN","description":"记录这轮把写博客传图理顺的过程：PicList 与 PicGo 的关系、VS Code 插件的粘贴上传配置、腾讯云 COS 做主力图床，以及 Backblaze B2 私有桶签名链接和 Cloudflare 中转踩过的坑。","image":["https://www.weite.net/natter/38/cover.webp","https://www.weite.net/og/38.png"],"articleSection":"natter","keywords":"hexo, 图床, piclist, picgo, vscode"}</script>
+  
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://www.weite.net/"},{"@type":"ListItem","position":2,"name":"natter","item":"https://www.weite.net/categories/natter/"},{"@type":"ListItem","position":3,"name":"AI编写文章-从 PicGo 到 PicList，再到 VS Code 插件：截图上传这条路总算捋顺了"}]}</script>
+  
+
+  <link rel="stylesheet" href="/css/style.css?v=94d22527">
+
+  
+  
+  
+  <link rel="preconnect" href="https://img.weite.net" crossorigin>
+  
+  <link rel="preconnect" href="https://waline.weite.net" crossorigin>
+  
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body class="is-inner">
+
+
+<header class="site-header" id="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="/" aria-label="维特笔记">
+      <span class="brand-mark">维</span>
+      <span class="brand-text">
+        <strong>维特笔记</strong>
+        <em>记录 · 思考 · 折腾</em>
+      </span>
+    </a>
+
+    <nav class="desktop-nav" aria-label="主导航">
+      
+        <a class="nav-link" href="/">首页</a>
+      
+        <a class="nav-link" href="/archives/">文章</a>
+      
+        <a class="nav-link" href="/portfolio/">作品</a>
+      
+        <a class="nav-link" href="/services/">服务</a>
+      
+        <a class="nav-link" href="/friends/">友链</a>
+      
+        <a class="nav-link" href="/about/">关于</a>
+      
+        <a class="nav-link" href="/contact/">联系</a>
+      
+    </nav>
+
+    <div class="header-actions">
+      
+      <button class="icon-btn js-search-open" type="button" aria-label="搜索">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
+      </button>
+      
+      <button class="menu-toggle" type="button" aria-label="打开菜单" aria-expanded="false" id="menu-toggle">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobile-nav" aria-hidden="true">
+  <div class="mobile-nav-inner">
+    <nav>
+      
+        <a class="" href="/"><span>首页</span><i>→</i></a>
+      
+        <a class="" href="/archives/"><span>文章</span><i>→</i></a>
+      
+        <a class="" href="/portfolio/"><span>作品</span><i>→</i></a>
+      
+        <a class="" href="/services/"><span>服务</span><i>→</i></a>
+      
+        <a class="" href="/friends/"><span>友链</span><i>→</i></a>
+      
+        <a class="" href="/about/"><span>关于</span><i>→</i></a>
+      
+        <a class="" href="/contact/"><span>联系</span><i>→</i></a>
+      
+    </nav>
+    <div class="mobile-nav-foot">
+      
+        <a href="https://github.com/weitenet" target="_blank" rel="noopener">GitHub</a>
+      
+        <a href="mailto:weite.net@outlook.com" target="_blank" rel="noopener">邮箱</a>
+      
+        <a href="/atom.xml" target="_blank" rel="noopener">RSS</a>
+      
+    </div>
+  </div>
+</div>
+
+<div class="search-layer" id="search-layer" aria-hidden="true">
+  <div class="search-layer-inner">
+    <button class="search-close js-search-close" type="button" aria-label="关闭搜索">×</button>
+    <p class="search-hint">输入关键词，搜索站内文章</p>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
+      <input type="search" id="search-layer-input" placeholder="例如：Hexo、生活、AI" autocomplete="off">
+    </div>
+    <div class="search-results" id="search-layer-results"></div>
+  </div>
+</div>
+
+
+
+
+<section class="article-hero">
+  <div class="shell">
+    <nav class="crumbs" aria-label="面包屑">
+      <a href="/">首页</a>
+      <span>/</span>
+      
+      <a href="/categories/natter/">natter</a>
+      <span>/</span>
+      
+      <em>正文</em>
+    </nav>
+    <h1 class="article-title">AI编写文章-从 PicGo 到 PicList，再到 VS Code 插件：截图上传这条路总算捋顺了</h1>
+    <div class="article-meta">
+      <time datetime="2026-12-24T12:21:00.000Z">2026年12月24日</time>
+      <span class="dot">·</span>
+      <span>7 分钟阅读</span>
+      <span class="dot">·</span>
+      <span>2090 字</span>
+      
+    </div>
+  </div>
+</section>
+
+<article class="section article-section">
+  <div class="shell article-layout">
+    <div class="article-main">
+      
+      <figure class="article-cover">
+        <img src="/natter/38/cover.webp" alt="AI编写文章-从 PicGo 到 PicList，再到 VS Code 插件：截图上传这条路总算捋顺了" loading="eager" fetchpriority="high" decoding="async">
+      </figure>
+      
+
+      <div class="article-content" id="article-content">
+        <blockquote>
+<p>最近一段时间折腾的图床和本地的软件等一些列经过，原本是想着自己以后有时间了好好写一篇文字来记录的，也可能是长时间的跨度，等我真的想记录的时候发现，有好多东西是过了一段时间就记不起来了，所以用AI来编写了这一篇文章，AI写的比我自己写的要清楚多了，所以就让AI来写我最近折腾的这一些列的东西更加合适。</p>
+</blockquote>
+<blockquote>
+<p>对了，这一篇文章是使用AI编写的，只有这段话是我自己写的，看客如介意，请关闭页面哈。</p>
+</blockquote>
+<p>写 Hexo 文章的时候，最打断思路的往往不是码字，而是截图：截完图，得先存盘、再打开图床工具上传、把链接复制回来、插进 Markdown，一顿操作下来刚冒出来的那点表达欲全没了。</p>
+<a href="/natter/35/" title="折腾图床这一遭，最后落脚腾讯云 COS">折腾图床这一遭，最后落脚腾讯云 COS</a> 里我已经把图床落脚到了腾讯云 COS，但"上传工具"这一层一直没彻底理顺。这几天把 PicGo、PicList 和 VS Code 里的插件都摸了一遍，顺便把 B2 那条备用通道也试了个遍，记下来给自己留个备忘。
+
+<h2 id="三样东西到底是什么关系"><a href="#三样东西到底是什么关系" class="headerlink" title="三样东西到底是什么关系"></a>三样东西到底是什么关系</h2><p>一开始最让我迷糊的是名字：PicGo、PicList、还有 VS Code 里的 <code>vs-piclist</code>，到底谁是谁。</p>
+<p>捋下来其实很简单：</p>
+<ul>
+<li><strong>PicGo</strong> 是老牌桌面图床客户端，我最早配腾讯云 COS 就是用它，插件生态也最全。</li>
+<li><strong>PicList</strong> 可以看成 PicGo 的延续版，界面和用法几乎一样，但更新更勤、对 VS Code 插件的支持更好。它俩桌面端常驻后，都会在本地开一个 HTTP 服务：<code>http://127.0.0.1:36677/upload</code>。</li>
+<li><strong>VS Code 的 <code>vs-piclist</code> 插件</strong> 本身不传图，它只是去调上面这个本地接口，把剪贴板里的图交给桌面端上传，再把返回的 Markdown 链接自动插进编辑器。</li>
+</ul>
+<p>所以链路是：<strong>截图 → VS Code 插件 → 本地 36677 接口 → PicList&#x2F;PicGo 桌面端 → 图床</strong>。桌面端必须开着，插件才有用；这点没弄明白之前，我一度以为插件装了就能直接传。</p>
+<h2 id="VS-Code-里配好”粘贴即上传”"><a href="#VS-Code-里配好”粘贴即上传”" class="headerlink" title="VS Code 里配好”粘贴即上传”"></a>VS Code 里配好”粘贴即上传”</h2><p>插件装的是官方的 <code>kuingsmile.vs-piclist</code>，目前版本 <code>1.4.0</code>。这里有个版本门槛：1.4.0 要求 VS Code <code>^1.100.0</code> 以上，我原来的版本偏低，装不上，索性把 VS Code 升到了 <code>1.151.1</code>。</p>
+<p>真正让流程变顺的是 1.4.0 新增的一个设置。打开 VS Code 的 <code>settings.json</code>（用户配置），加一行：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs json"><span class="hljs-punctuation">&#123;</span><br>    <span class="hljs-attr">&quot;piclist.enablePasteUpload&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><br><span class="hljs-punctuation">&#125;</span><br></code></pre></td></tr></table></figure>
+
+<p>开了之后，截图到剪贴板，在编辑器里直接 <code>Ctrl+V</code>，就会自动上传并插入 Markdown 链接，跟粘贴文字一样自然。</p>
+<p>在那之前用的是 1.3.2，没有 <code>enablePasteUpload</code> 这个选项，只能靠快捷键手动触发。<code>keybindings.json</code> 里绑一条：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs json"><span class="hljs-punctuation">[</span><br>    <span class="hljs-punctuation">&#123;</span><br>        <span class="hljs-attr">&quot;key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ctrl+alt+v&quot;</span><span class="hljs-punctuation">,</span><br>        <span class="hljs-attr">&quot;command&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;piclist.uploadFromClipboard&quot;</span><span class="hljs-punctuation">,</span><br>        <span class="hljs-attr">&quot;when&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;editorTextFocus&quot;</span><br>    <span class="hljs-punctuation">&#125;</span><br><span class="hljs-punctuation">]</span><br></code></pre></td></tr></table></figure>
+
+<p>升级之后这条我留着没删，当作备用——有时候不想覆盖剪贴板里的文字，或者粘贴的是文件而不是截图，用 <code>Ctrl+Alt+V</code> 更可控。除了粘贴，插件还支持拖拽图片进编辑器、资源管理器右键上传，看当时顺手哪种就用哪种。</p>
+<p>默认图床要在 PicList 桌面端里设成腾讯云 COS，这个别忘；不然插件勤快地把图传到了别的桶，返回的地址就不是你想要的了。</p>
+<h2 id="主力还是腾讯云-COS"><a href="#主力还是腾讯云-COS" class="headerlink" title="主力还是腾讯云 COS"></a>主力还是腾讯云 COS</h2><p>COS 的建桶和防盗链在 <a href="/natter/35/" title="折腾图床这一遭，最后落脚腾讯云 COS">折腾图床这一遭，最后落脚腾讯云 COS</a> 里写过了，这里只补一次实测结果。我拿一张真实图片发了三种请求：</p>
+<table>
+<thead>
+<tr>
+<th>请求来源</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>https://www.weite.net/</code></td>
+<td>200，正常显示</td>
+</tr>
+<tr>
+<td>伪造的盗链域名</td>
+<td>403，拒绝</td>
+</tr>
+<tr>
+<td>不带 Referer</td>
+<td>403，拒绝</td>
+</tr>
+</tbody></table>
+<p>防盗链规则确实在干活，别人把我的图嵌到他网页上，流量不会算到我头上。这里再提醒一次那个坑：<strong>测防盗链要用 GET，不能用 <code>curl -I</code></strong>，因为 COS 的防盗链根本不校验 HEAD 请求，用 HEAD 测会误以为规则没生效。</p>
+<p>链接是永久的、国内访问快、每月 10GB 免费下行流量还能自动重置，写博客正文图用它最省心。所以现在的默认图床一直没动过。</p>
+<h2 id="顺手试了-B2，踩了一串坑"><a href="#顺手试了-B2，踩了一串坑" class="headerlink" title="顺手试了 B2，踩了一串坑"></a>顺手试了 B2，踩了一串坑</h2><p>COS 稳归稳，我还是手痒试了 Backblaze B2，想给它留条备用通道。结果这一试，反倒把”什么链接能写进静态博客”这件事彻底搞明白了。</p>
+<p><strong>第一个坑：私有桶给的是 1 小时临时链接。</strong></p>
+<p>B2 免费账户没绑卡，只能建私有桶。私有桶没有公开读权限，PicList 上传后返回的不是裸链接，而是一串带签名的地址，末尾跟着 <code>X-Amz-Signature</code>、<code>X-Amz-Expires=3600</code> 一长串参数。我实测过：完整签名链接当时能打开，但去掉签名的裸链接直接 401，改一下签名 403，把有效期改成 1 秒也是 401。</p>
+<p>也就是说，<strong>这种链接贴进文章，一小时后图片必裂</strong>。而且又长又带 <code>&amp;</code>，塞进 Markdown 里也难看。</p>
+<p><strong>第二个坑：路径变量没被解析。</strong></p>
+<p>有次上传返回的路径里赫然带着 <code>/%7Byear%7D/%7Bmonth%7D/%7Bmd5%7D.%7BextName%7D/</code>，解码回来就是 <code>&#123;year&#125;/&#123;month&#125;/&#123;md5&#125;.&#123;extName&#125;</code>——占位符被当成了字面目录名。原因是我把变量语法写错了：PicList &#x2F; PicGo 的 S3 插件认的是 <code>&#123;Y&#125;</code>、<code>&#123;m&#125;</code>、<code>&#123;d&#125;</code>、<code>&#123;filename&#125;</code>、<code>&#123;md5&#125;</code>、<code>&#123;str-6&#125;</code> 这一套，<code>&#123;year&#125;</code>、<code>&#123;extName&#125;</code> 它不认，于是原样 URL 编码塞进路径。变量名写错比不写还糟，至少不写只是平铺，写错了连文件都找不着。</p>
+<p><strong>第三个坑：想做永久链接，链路才是真瓶颈。</strong></p>
+<p>既然免费账户只能私有桶，要给 B2 做永久公开链接，只剩”私有桶 + Cloudflare Worker 中转”这一条：Worker 拿只读密钥去取 B2 文件，对外给一个公开地址，再把这个地址填进图床配置的自定义 URL 前缀。我照着配了个域名 <code>weite.nilin.eu.org</code>，头一天传图、打开都正常。</p>
+<p>第二天就发现不行了。查下来域名解析没问题、Worker 也活着、图片请求确实返回 200，但<strong>传输速度只有 7~28 KB&#x2F;s</strong>，一张不到 300KB 的图要十几秒，浏览器里直接等成裂图。根因是 Cloudflare Worker 的边缘缓存按数据中心各自独立、不共享：头一天被分到有缓存的节点，速度还行；第二天 Anycast 把我分到没缓存的节点，每次都回源到美东的 B2 桶，链路绕地球一圈，快不了。节点分配是动态的，自己控制不了。</p>
+<p>折腾到这儿就收手了：<strong>COS 继续做博客正文图床，B2 那条通道留给 PicGo 上传临时文件、备份用</strong>，不再指望它当主力。</p>
+<h2 id="配置都存在哪儿"><a href="#配置都存在哪儿" class="headerlink" title="配置都存在哪儿"></a>配置都存在哪儿</h2><p>顺便记一下配置文件的位置，免得下次找不到：</p>
+<ul>
+<li><strong>PicGo</strong> 的图床配置是明文的，在 <code>%APPDATA%\picgo\data.json</code>，里面能直接看到 GitHub、腾讯云 COS、B2 三套配置，以及当前默认用哪一套。</li>
+<li><strong>PicList</strong> 的图床配置存在 Electron 的本地存储里，不是明文 JSON，直接改文件不靠谱，老老实实在桌面端界面里改。</li>
+<li><strong>VS Code 插件</strong> 的配置就是上面那两个文件：<code>settings.json</code> 和 <code>keybindings.json</code>。</li>
+</ul>
+<h2 id="现在的工作流"><a href="#现在的工作流" class="headerlink" title="现在的工作流"></a>现在的工作流</h2><p>写文章时截图，<code>Ctrl+V</code> 直接传上腾讯云 COS，链接自动进 Markdown；不写文章、只是临时存个图或者试备用通道，就开 PicGo 走 B2。两边互不干扰，也不用每次传图都切窗口。</p>
+<blockquote>
+<p>折腾一圈最大的感受：工具本身的差别其实没那么大，真正决定体验的是”链接能不能长期打开、速度稳不稳”。把这两件事确认清楚，剩下的配置都是体力活。</p>
+</blockquote>
+
+      </div>
+
+      
+      <div class="article-tags">
+        <span class="label">标签</span>
+        
+        <a href="/tags/hexo/"># hexo</a>
+        
+        <a href="/tags/%E5%9B%BE%E5%BA%8A/"># 图床</a>
+        
+        <a href="/tags/piclist/"># piclist</a>
+        
+        <a href="/tags/picgo/"># picgo</a>
+        
+        <a href="/tags/vscode/"># vscode</a>
+        
+      </div>
+      
+
+      
+      <div class="copyright-box">
+        <p><strong>版权声明</strong>：本文采用
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh" target="_blank" rel="noopener">BY-NC-SA 4.0</a>
+          许可协议，转载请注明来自 <a href="/">维特笔记</a>。
+        </p>
+      </div>
+      
+
+      
+      <div class="share-row">
+        <span class="label">分享</span>
+        <a href="https://service.weibo.com/share/share.php?url=https%3A%2F%2Fwww.weite.net%2Fnatter%2F38%2F&title=AI%E7%BC%96%E5%86%99%E6%96%87%E7%AB%A0-%E4%BB%8E%20PicGo%20%E5%88%B0%20PicList%EF%BC%8C%E5%86%8D%E5%88%B0%20VS%20Code%20%E6%8F%92%E4%BB%B6%EF%BC%9A%E6%88%AA%E5%9B%BE%E4%B8%8A%E4%BC%A0%E8%BF%99%E6%9D%A1%E8%B7%AF%E6%80%BB%E7%AE%97%E6%8D%8B%E9%A1%BA%E4%BA%86" target="_blank" rel="noopener">微博</a>
+        <a href="https://twitter.com/intent/tweet?url=https%3A%2F%2Fwww.weite.net%2Fnatter%2F38%2F&text=AI%E7%BC%96%E5%86%99%E6%96%87%E7%AB%A0-%E4%BB%8E%20PicGo%20%E5%88%B0%20PicList%EF%BC%8C%E5%86%8D%E5%88%B0%20VS%20Code%20%E6%8F%92%E4%BB%B6%EF%BC%9A%E6%88%AA%E5%9B%BE%E4%B8%8A%E4%BC%A0%E8%BF%99%E6%9D%A1%E8%B7%AF%E6%80%BB%E7%AE%97%E6%8D%8B%E9%A1%BA%E4%BA%86" target="_blank" rel="noopener">X</a>
+        <button type="button" class="js-copy-link" data-url="https://www.weite.net/natter/38/">复制链接</button>
+      </div>
+      
+
+      
+      <div class="author-box">
+        <img src="/img/avatar.svg" alt="维特笔记" loading="lazy" decoding="async">
+        <div>
+          <h3>维特笔记</h3>
+          <p>一个做事三分钟热度、却把博客坚持了一年的人。</p>
+          <div class="author-links">
+            <a href="/about/">关于我</a>
+            <a href="/archives/">全部文章</a>
+          </div>
+        </div>
+      </div>
+      
+
+      <nav class="post-nav">
+        <span class="post-nav-item is-empty"></span>
+
+        
+        <a class="post-nav-item next" href="/natter/37/">
+          <span>下一篇 →</span>
+          <strong>发现一个免费域名！注册送3元，无需实名注册top等顶级域名</strong>
+        </a>
+        
+      </nav>
+
+      
+      
+<section class="comments-area" id="comments">
+  <div class="section-line-head">
+    <h2>评论</h2>
+    <p>说点什么，让我知道你来过</p>
+  </div>
+  <div id="waline-container" class="waline-container"></div>
+</section>
+<script>
+(function () {
+  var box = document.getElementById('waline-container');
+  if (!box) return;
+  var loaded = false;
+  function loadWaline() {
+    if (loaded) return;
+    loaded = true;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/waline/waline.css?v=0033abb4';
+    document.head.appendChild(link);
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.textContent = [
+      "import * as Waline from '/waline/waline.js?v=88d7da73';",
+      "Waline.init({",
+      "  el: '#waline-container',",
+      "  serverURL: 'https://waline.weite.net',",
+      "  path: \"/natter/38/\",",
+      "  lang: 'zh-CN',",
+      "  placeholder: '说点什么吧，欢迎交流…',",
+      "  requiredMeta: [\"nick\",\"mail\"], ",
+      "  login: 'enable',",
+      "  pageSize: 10,",
+      "  pageview: false,",
+      "  comment: true,",
+      "  dark: false,",
+      "  search: false",
+      "});"
+    ].join('\n');
+    document.body.appendChild(s);
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { io.unobserve(e.target); loadWaline(); }
+      });
+    }, { rootMargin: '200px' });
+    io.observe(box);
+  } else {
+    loadWaline();
+  }
+})();
+</script>
+
+
+      
+    </div>
+
+    <aside class="article-side">
+      
+      <div class="side-block toc-block">
+        <h4 class="side-title">目录</h4>
+        <div class="toc" id="toc"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E6%A0%B7%E4%B8%9C%E8%A5%BF%E5%88%B0%E5%BA%95%E6%98%AF%E4%BB%80%E4%B9%88%E5%85%B3%E7%B3%BB"><span class="toc-text">三样东西到底是什么关系</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#VS-Code-%E9%87%8C%E9%85%8D%E5%A5%BD%E2%80%9D%E7%B2%98%E8%B4%B4%E5%8D%B3%E4%B8%8A%E4%BC%A0%E2%80%9D"><span class="toc-text">VS Code 里配好”粘贴即上传”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BB%E5%8A%9B%E8%BF%98%E6%98%AF%E8%85%BE%E8%AE%AF%E4%BA%91-COS"><span class="toc-text">主力还是腾讯云 COS</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A1%BA%E6%89%8B%E8%AF%95%E4%BA%86-B2%EF%BC%8C%E8%B8%A9%E4%BA%86%E4%B8%80%E4%B8%B2%E5%9D%91"><span class="toc-text">顺手试了 B2，踩了一串坑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%85%8D%E7%BD%AE%E9%83%BD%E5%AD%98%E5%9C%A8%E5%93%AA%E5%84%BF"><span class="toc-text">配置都存在哪儿</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E5%9C%A8%E7%9A%84%E5%B7%A5%E4%BD%9C%E6%B5%81"><span class="toc-text">现在的工作流</span></a></li></ol></div>
+      </div>
+      
+
+      <div class="side-block side-author">
+        <img src="/img/avatar.svg" alt="维特笔记" loading="lazy" decoding="async">
+        <h4>维特笔记</h4>
+        <p>一个做事三分钟热度、却把博客坚持了一年的人。</p>
+        <div class="side-social">
+          
+          <a href="https://github.com/weitenet" target="_blank" rel="noopener" aria-label="GitHub">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.17c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/></svg>
+          </a>
+          
+          <a href="mailto:weite.net@outlook.com" target="_blank" rel="noopener" aria-label="邮箱">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm10 7.6L3.6 5.4 3 6l9 7 9-7-.6-.6L12 11.6z"/></svg>
+          </a>
+          
+          <a href="/atom.xml" target="_blank" rel="noopener" aria-label="RSS">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM1 8.6v3.1A11.3 11.3 0 0 1 12.3 23h3.1C15.4 14.6 9.4 8.6 1 8.6zM1 1v3.1C11.3 4.1 19.9 12.7 19.9 23H23C23 10.6 13.4 1 1 1z"/></svg>
+          </a>
+          
+        </div>
+      </div>
+
+      
+      <div class="side-block">
+        <h4 class="side-title">最近文章</h4>
+        <ul class="side-posts">
+          
+          <li>
+            <a href="/natter/37/">发现一个免费域名！注册送3元，无需实名注册top等顶级域名</a>
+            <time>2026-12-23</time>
+          </li>
+          
+          <li>
+            <a href="/natter/36/">关于2026的告别，我先写为敬</a>
+            <time>2026-12-14</time>
+          </li>
+          
+          <li>
+            <a href="/natter/35/">折腾图床这一遭，最后落脚腾讯云 COS</a>
+            <time>2026-12-14</time>
+          </li>
+          
+          <li>
+            <a href="/natter/34/">如何书写一篇我认为的长文章</a>
+            <time>2026-11-24</time>
+          </li>
+          
+        </ul>
+      </div>
+      
+
+      
+      <div class="side-block">
+        <h4 class="side-title">分类</h4>
+        <ul class="side-cats">
+          
+          <li><a href="/categories/natter/"><span>natter</span><em></em></a></li>
+          
+          <li><a href="/categories/vitepress/"><span>vitepress</span><em></em></a></li>
+          
+        </ul>
+      </div>
+      
+
+      
+      <div class="side-block">
+        <h4 class="side-title">标签</h4>
+        <div class="side-tags">
+          
+          <a href="/tags/%E9%82%AF%E9%83%B8%E5%8D%9A%E7%89%A9%E9%A6%86/">邯郸博物馆</a>
+          
+          <a href="/tags/%E5%8D%9A%E5%AE%A2/">博客</a>
+          
+          <a href="/tags/hexo/">hexo</a>
+          
+          <a href="/tags/EdgeOne/">EdgeOne</a>
+          
+          <a href="/tags/vitepress/">vitepress</a>
+          
+          <a href="/tags/%E5%9F%9F%E5%90%8D/">域名</a>
+          
+          <a href="/tags/%E7%83%9F%E8%8A%B1/">烟花</a>
+          
+          <a href="/tags/%E8%87%AA%E9%A9%BE/">自驾</a>
+          
+          <a href="/tags/hexo%E4%B8%BB%E9%A2%98/">hexo主题</a>
+          
+          <a href="/tags/%E5%B0%8F%E7%A0%B4%E7%AB%99/">小破站</a>
+          
+          <a href="/tags/%E8%B1%86%E5%8C%85/">豆包</a>
+          
+          <a href="/tags/vercel/">vercel</a>
+          
+          <a href="/tags/%E9%9F%B3%E4%B9%90/">音乐</a>
+          
+          <a href="/tags/%E6%91%84%E5%BD%B1/">摄影</a>
+          
+          <a href="/tags/%E5%9B%BE%E5%BA%8A/">图床</a>
+          
+          <a href="/tags/%E7%94%B5%E8%84%91/">电脑</a>
+          
+          <a href="/tags/WorkBuddy/">WorkBuddy</a>
+          
+          <a href="/tags/AI/">AI</a>
+          
+          <a href="/tags/%E5%92%B8%E9%B1%BC/">咸鱼</a>
+          
+          <a href="/tags/AI%E5%B7%A5%E5%85%B7/">AI工具</a>
+          
+          <a href="/tags/%E5%8D%8E%E4%B8%BA%E7%AC%94%E8%AE%B0%E6%9C%AC/">华为笔记本</a>
+          
+          <a href="/tags/GitHub/">GitHub</a>
+          
+          <a href="/tags/AI%E7%94%9F%E5%9B%BE/">AI生图</a>
+          
+          <a href="/tags/%E8%85%BE%E8%AE%AF%E4%BA%91/">腾讯云</a>
+          
+          <a href="/tags/%E8%AF%84%E8%AE%BA%E5%8C%BA/">评论区</a>
+          
+          <a href="/tags/%E5%9B%BE%E7%89%87%E5%8E%8B%E7%BC%A9/">图片压缩</a>
+          
+          <a href="/tags/piclist/">piclist</a>
+          
+          <a href="/tags/picgo/">picgo</a>
+          
+          <a href="/tags/vscode/">vscode</a>
+          
+          <a href="/tags/%E6%8A%96%E9%9F%B3/">抖音</a>
+          
+        </div>
+      </div>
+      
+    </aside>
+  </div>
+</article>
+
+
+<footer class="site-footer">
+  <div class="shell">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="footer-logo" href="/">
+          <span class="brand-mark">维</span>
+          <span>维特笔记</span>
+        </a>
+        <p class="footer-desc">一个普通 80 后的数字自留地，记录技术、生活与一些没头没尾的念头。</p>
+        <div class="footer-social">
+          
+          <a href="https://github.com/weitenet" target="_blank" rel="noopener" aria-label="GitHub">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.17c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/></svg>
+          </a>
+          
+          <a href="mailto:weite.net@outlook.com" target="_blank" rel="noopener" aria-label="邮箱">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm10 7.6L3.6 5.4 3 6l9 7 9-7-.6-.6L12 11.6z"/></svg>
+          </a>
+          
+          <a href="/atom.xml" target="_blank" rel="noopener" aria-label="RSS">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM1 8.6v3.1A11.3 11.3 0 0 1 12.3 23h3.1C15.4 14.6 9.4 8.6 1 8.6zM1 1v3.1C11.3 4.1 19.9 12.7 19.9 23H23C23 10.6 13.4 1 1 1z"/></svg>
+          </a>
+          
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>导航</h4>
+        <ul>
+          
+          <li><a href="/">首页</a></li>
+          
+          <li><a href="/archives/">文章</a></li>
+          
+          <li><a href="/portfolio/">作品</a></li>
+          
+          <li><a href="/services/">服务</a></li>
+          
+          <li><a href="/friends/">友链</a></li>
+          
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>浏览</h4>
+        <ul>
+          <li><a href="/archives/">文章归档</a></li>
+          <li><a href="/categories/">全部分类</a></li>
+          <li><a href="/tags/">全部标签</a></li>
+          <li><a href="/search/">搜索文章</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>保持联系</h4>
+        <ul>
+          <li><a href="/contact/">写封邮件</a></li>
+          
+          <li><a href="/atom.xml" target="_blank" rel="noopener">RSS</a></li>
+          
+          <li><a href="/sitemap.xml" target="_blank" rel="noopener">站点地图</a></li>
+          
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>© 2025–2026 维特笔记. 保留所有权利。</p>
+      <p class="footer-meta">
+        
+        <span>由 <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> 驱动</span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span>主题 Smarto</span>
+        
+        <span class="dot" aria-hidden="true">·</span>
+        <a href="https://cloud.umami.is/analytics/us/share/XcqjHL9GTSU4ZtBl" target="_blank" rel="noopener">访问统计</a>
+        
+      </p>
+    </div>
+  </div>
+</footer>
+
+<button class="back-top" id="back-top" type="button" aria-label="回到顶部">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
+</button>
+
+<div class="read-progress" id="read-progress"></div>
+
+<script>window.__ROOT__ = '/';</script>
+
+
+<script defer src="https://cloud.umami.is/script.js" data-website-id="cb9e51cb-83df-4277-b9ec-7bb1b8359e6b"></script>
+
+<script src="/js/main.js?v=100f54e7" defer></script>
+
+<script type="speculationrules">
+{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}
+</script>
+
+</body>
+</html>
+
